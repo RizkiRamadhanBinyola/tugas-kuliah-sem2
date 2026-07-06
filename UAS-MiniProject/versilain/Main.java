@@ -24,6 +24,24 @@ public class Main {
     public static void main(String[] args) {
         // Otomatis baca data lama dari file txt pas program baru dinyalakan
         loadDariFile(); 
+
+        // Bikin Thread Daemon buat auto-save otomatis di background tiap 5 detik
+        Thread autoSave = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    while (true) {
+                        Thread.sleep(5000); // jeda nunggu 5 detik
+                        simpanKeFile();     // jalanin fungsi save otomatis
+                    }
+                } catch (InterruptedException e) {
+                    // abaikan aja kalau thread ketutup mendadak
+                }
+            }
+        });
+        autoSave.setDaemon(true); // set jadi daemon biar ikut mati pas program utama di-exit
+        autoSave.start();         // nyalain thread backgroundnya
+
         int pilihan = 0;
 
         System.out.println("=========================================");
@@ -40,15 +58,12 @@ public class Main {
 
                 if (pilihan == 1) {
                     tambahBuku();
-                    simpanKeFile(); // Langsung auto-save di background pas nambah data jadi gak ganggu input
                 } else if (pilihan == 2) {
                     lihatBuku();
                 } else if (pilihan == 3) {
                     editBuku();
-                    simpanKeFile(); // Langsung auto-save pas data diubah
                 } else if (pilihan == 4) {
                     hapusBuku();
-                    simpanKeFile(); // Langsung auto-save pas data dihapus
                 } else if (pilihan == 5) {
                     cariBuku();
                 } else if (pilihan == 6) {
