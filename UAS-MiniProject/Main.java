@@ -1,30 +1,28 @@
 import java.util.*;
 
 public class Main {
-    // pake ArrayList dinamis biar manajemen data kode nya ringkas aja 
     static ArrayList<Buku> daftarBuku = new ArrayList<>();
     static Scanner input = new Scanner(System.in);
 
     public static void main(String[] args) {
-        // Otomatis baca data lama dari file txt pas program baru dinyalakan
-        FileHelper.loadDariFile(daftarBuku); 
+        loadDariFileAwal(); 
 
-        // Bikin Thread Daemon buat auto-save otomatis di background tiap 5 detik
+        // Bikin Thread Daemon buat auto-save otomatis di background tiap 10 detik
         Thread autoSave = new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     while (true) {
-                        Thread.sleep(5000); // jeda nunggu 5 detik
-                        FileHelper.simpanKeFile(daftarBuku); // jalanin fungsi save otomatis dari FileHelper
+                        Thread.sleep(10000); // Diubah ke 10 detik sesuai ketentuan silabus
+                        FileHelper.simpanKeFile(daftarBuku, true); // Memanggil method overloading
                     }
                 } catch (InterruptedException e) {
-                    // abaikan aja kalau thread ketutup mendadak
+                    // abaikan aja jika thread background close mendadak
                 }
             }
         });
-        autoSave.setDaemon(true); // set jadi daemon biar ikut mati pas program utama di-exit
-        autoSave.start();         // nyalain thread backgroundnya
+        autoSave.setDaemon(true); 
+        autoSave.start();         
 
         int pilihan = 0;
 
@@ -51,62 +49,80 @@ public class Main {
                 } else if (pilihan == 5) {
                     cariBuku();
                 } else if (pilihan == 6) {
-                    FileHelper.simpanKeFile(daftarBuku); // mastiin kalo data terakhir tersimpan sebelum keluar
+                    FileHelper.simpanKeFile(daftarBuku); 
                     System.out.println("Keluar program... Data aman disave!");
                 } else {
                     System.out.println("Pilihan tidak ada di menu!");
                 }
-            } catch (Exception e) {
-                System.out.println("Input salah woi, masukin angka!");
-                input.nextLine(); // jaga jaga crash kalo user typo masukin huruf
+            } catch (InputMismatchException e) {
+                // Menangkap exception salah input format sesuai ketentuan modul
+                System.out.println("Exception: Input harus berupa angka! (try-catch)");
+                input.nextLine(); // clear buffer
+                pilihan = 0;
+            } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage());
                 pilihan = 0;
             }
         } while (pilihan != 6);
     }
 
-    // nambahin buku baru ke dalam list
-    static void tambahBuku() {
-        System.out.print("ID Buku: "); String idBuku = input.nextLine();
-        System.out.print("Judul  : "); String judul = input.nextLine();
-        System.out.print("Penulis: "); String penulis = input.nextLine();
-        System.out.print("Tahun  : "); int tahun = input.nextInt();
-        
-        daftarBuku.add(new Buku(idBuku, judul, penulis, tahun));
-        System.out.println("Buku berhasil ditambah!");
+    // Meload data awal dengan memanfaatkan Method Overloading (dummy/wrapper internal)
+    static void loadDariFileAwal() {
+        FileHelper.loadDariFile(daftarBuku);
     }
 
-    // nampilin semua isi daftar buku saat ini
+    static void tambahBuku() {
+        System.out.print("ID Buku/Kode: "); String idBuku = input.nextLine();
+        System.out.print("Judul        : "); String judul = input.nextLine();
+        System.out.print("Pengarang    : "); String penulis = input.nextLine();
+        System.out.print("Stok         : "); int stok = input.nextInt();
+        
+        // Validasi aturan bisnis: Stok tidak boleh negatif
+        if (stok < 0) {
+            throw new IllegalArgumentException("Stok harus berupa angka positif!");
+        }
+        
+        daftarBuku.add(new Buku(idBuku, judul, penulis, stok));
+        System.out.println("Buku berhasil ditambahkan!");
+    }
+
     static void lihatBuku() {
         if (daftarBuku.isEmpty()) {
             System.out.println("Data masih kosong bro.");
             return;
         }
-        System.out.println("--------------------------------------");
+        System.out.println("-------------------------------------------------------------------");
+        // Menggunakan printf sesuai trik cetak tabel rapi dari modul console
+        System.out.printf("%-12s | %-25s | %-15s | %-5s\n", "KODE", "JUDUL", "PENGARANG", "STOK");
+        System.out.println("-------------------------------------------------------------------");
         for (Buku b : daftarBuku) {
-            System.out.println("ID Buku: " + b.idBuku + " | Judul: " + b.judul + " | Penulis: " + b.penulis + " | Tahun: " + b.tahun);
+            System.out.printf("%-12s | %-25s | %-15s | %-5d\n", b.idBuku, b.judul, b.penulis, b.stok);
         }
-        System.out.println("--------------------------------------");
+        System.out.println("-------------------------------------------------------------------");
     }
 
-    // ngubah data buku sesuai kecocokan ID Buku
     static void editBuku() {
-        System.out.print("Masukkan ID Buku yang mau diedit: ");
+        System.out.print("Masukkan Kode Buku yang mau diedit: ");
         String idBuku = input.nextLine();
         for (Buku b : daftarBuku) {
             if (b.idBuku.equalsIgnoreCase(idBuku)) {
-                System.out.print("Judul Baru  : "); b.judul = input.nextLine();
-                System.out.print("Penulis Baru: "); b.penulis = input.nextLine();
-                System.out.print("Tahun Baru  : "); b.tahun = input.nextInt();
-                System.out.println("Data sukses diubah!");
+                System.out.print("Judul Baru    : "); b.judul = input.nextLine();
+                System.out.print("Pengarang Baru: "); b.penulis = input.nextLine();
+                System.out.print("Stok Baru     : "); int stokBaru = input.nextInt();
+                
+                if (stokBaru < 0) {
+                    throw new IllegalArgumentException("Stok harus berupa angka positif!");
+                }
+                b.stok = stokBaru;
+                System.out.println("Data mahasiswa berhasil diperbarui!");
                 return;
             }
         }
-        System.out.println("ID Buku tidak ketemu!");
+        System.out.println("Error: Kode buku tidak ditemukan!");
     }
 
-    // ngehapus data buku ArrayList otomatis ngerapiin susunan indeks
     static void hapusBuku() {
-        System.out.print("Masukkan ID Buku yang mau dihapus: ");
+        System.out.print("Masukkan Kode Buku yang mau dihapus: ");
         String idBuku = input.nextLine();
         for (int i = 0; i < daftarBuku.size(); i++) {
             if (daftarBuku.get(i).idBuku.equalsIgnoreCase(idBuku)) {
@@ -115,20 +131,18 @@ public class Main {
                 return;
             }
         }
-        System.out.println("ID Buku tidak ditemukan!");
+        System.out.println("Error: Kode buku tidak ditemukan!");
     }
 
-    // cari data buku sesuai kemiripan teks pada judul
     static void cariBuku() {
-        System.out.print("Masukkan kata kunci judul: ");
-        String kata = input.nextLine().toLowerCase();
-        boolean ketemu = false;
+        System.out.print("Masukkan Kode Buku: ");
+        String kode = input.nextLine();
         for (Buku b : daftarBuku) {
-            if (b.judul.toLowerCase().contains(kata)) {
-                System.out.println("Nemu -> ID Buku: " + b.idBuku + " | Judul: " + b.judul);
-                ketemu = true;
+            if (b.idBuku.equalsIgnoreCase(kode)) {
+                System.out.println("Detail Buku -> Kode: " + b.idBuku + " | Judul: " + b.judul + " | Pengarang: " + b.penulis + " | Stok: " + b.stok);
+                return;
             }
         }
-        if (!ketemu) System.out.println("Buku ga ketemu.");
+        System.out.println("Buku tidak ditemukan");
     }
 }
