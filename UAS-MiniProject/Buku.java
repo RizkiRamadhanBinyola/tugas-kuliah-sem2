@@ -1,7 +1,7 @@
-// Class Buku pake variabel public biar ringkas gausah pake getter/setter
+// Class Entitas: Menyimpan data struktur objek Buku
 public class Buku {
     public String idBuku, judul, penulis;
-    public int stok; // Diubah dari tahun ke stok sesuai modul A2
+    public int stok;
 
     // CONSTRUCTOR 1: Konstruktor utama objek Buku
     public Buku(String idBuku, String judul, String penulis, int stok) {
@@ -11,7 +11,7 @@ public class Buku {
         this.stok = stok;
     }
 
-    // CONSTRUCTOR 2: Memenuhi syarat "Minimal 2 constructor berbeda"
+    // CONSTRUCTOR 2: Memenuhi syarat UAS "Minimal 2 constructor berbeda"
     public Buku() {
         this.idBuku = "";
         this.judul = "";
